@@ -1,0 +1,17 @@
+{
+  "company": {
+    "name": "KHO-GO Sports Wear",
+    "addressLines": ["Street address,", "Town, District,", "State - PIN"],
+    "gstin": "33ABCDE1234F1Z5",
+    "state": "Tamil Nadu",
+    "stateCode": "33",
+    "jurisdiction": "Tiruchirappalli"
+  },
+  "bank": {
+    "accountName": "Account holder name",
+    "bankName": "Bank name",
+    "accountNo": "000000000000",
+    "ifsc": "ABCD0000000",
+    "upiId": "name@bank"
+  }
+}

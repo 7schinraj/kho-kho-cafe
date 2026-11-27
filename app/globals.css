@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+
+  --color-navy: #13284d;
+  --color-navy-soft: #1f3a68;
+  --color-gold: #e9a21c;
+  --color-gold-soft: #f5b83d;
+  --color-ink: #1d1d1f;
+  --color-muted: #6e6e73;
+  --color-faint: #a1a1a6;
+  --color-hairline: #e3e5ea;
+  --color-canvas: #f5f5f7;
+  --color-fill: #f2f2f5;
+  --color-chart-paid: #3563c9;
+  --color-chart-unpaid: #c7820a;
+  --color-danger: #d70015;
+  --color-success: #1f8a3d;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at -10% -10%, rgb(19 40 77 / 0.08), transparent 60%),
+    radial-gradient(50rem 36rem at 110% 110%, rgb(233 162 28 / 0.1), transparent 60%);
+}
+
+@utility glass {
+  background-color: rgb(255 255 255 / 0.68);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  outline: 1px solid rgb(0 0 0 / 0.04);
+  outline-offset: -1px;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+@utility glass-bar {
+  background-color: rgb(245 245 247 / 0.78);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+@utility scroll-pane {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(0 0 0 / 0.15) transparent;
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
