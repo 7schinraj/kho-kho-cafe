@@ -7,6 +7,7 @@ const bodySchema = z.object({
   paidOn: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine((d) => d <= todayIso(), "Payment date can't be in the future")
     .optional(),
 });
 

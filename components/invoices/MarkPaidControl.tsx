@@ -23,7 +23,7 @@ async function updateStatus(slug: string, status: InvoiceStatus, paidOn?: string
   }
 }
 
-function useStatusUpdate(slug: string) {
+export function useStatusUpdate(slug: string) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +85,14 @@ export function MarkPaidControl({ slug, status }: { slug: string; status: Invoic
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-white/70 p-3 ring-1 ring-black/[0.05]">
-      <DatePicker id="paid-on" label="Payment received on" value={paidOn} onChange={setPaidOn} align="left" />
+      <DatePicker
+        id="paid-on"
+        label="Payment received on"
+        value={paidOn}
+        onChange={setPaidOn}
+        align="left"
+        max={todayIso()}
+      />
       <div className="flex gap-2">
         <Button variant="secondary" onClick={() => setOpen(false)} className="flex-1">
           Cancel

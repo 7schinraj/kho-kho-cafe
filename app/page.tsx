@@ -3,14 +3,12 @@ import { Suspense, type ReactNode } from "react";
 import { PeriodMenu } from "@/components/dashboard/PeriodMenu";
 import { TrendChart } from "@/components/dashboard/TrendChart";
 import {
-  customerRows,
-  itemRows,
   KpiCard,
   OutstandingList,
   Panel,
   PanelLink,
-  RankedList,
-  RecentList,
+  PeriodEmptyNotice,
+  RecentInvoices,
   StatStrip,
 } from "@/components/dashboard/Widgets";
 import { ButtonLink } from "@/components/ui/Button";
@@ -20,7 +18,9 @@ import { listInvoices } from "@/lib/excel";
 import { filtersToQuery, parseFilters, periodFor } from "@/lib/filters";
 import { formatRupeeWhole, todayIso } from "@/lib/format";
 import { comparisonLabel, inPeriod, previousPeriod } from "@/lib/periods";
-import { inRange, monthlySeries, percentChange, summarize, topCustomers, topItems, unpaidInvoices } from "@/lib/stats";
+import { inRange, monthlySeries, percentChange, summarize, unpaidInvoices } from "@/lib/stats";
+
+const RECENT_LIMIT = 6;
 
 async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const params = await searchParams;
@@ -47,20 +47,26 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
     );
   }
 
-  const current = records.filter((r) => inPeriod(r.date, period));
+  const newestFirst = [...records].sort((a, b) => b.date.localeCompare(a.date) || b.invoiceNo.localeCompare(a.invoiceNo));
+  const latestDate = newestFirst[0].date;
+  const current = newestFirst.filter((r) => inPeriod(r.date, period));
   const prev = previousPeriod(period);
   const summary = summarize(current);
   const prevSummary = prev ? summarize(inRange(records, prev)) : null;
   const vs = comparisonLabel(period);
-  const series = monthlySeries(records, period.to && period.to < today ? period.to : today);
+  // Chart window ends at the period's end, but never before the newest invoice (older data may be future-dated).
+  const horizon = latestDate > today ? latestDate : today;
+  const series = monthlySeries(records, period.to && period.to < horizon ? period.to : horizon);
+  const chartRange = `${series[0].label} ${series[0].year} – ${series.at(-1)!.label} ${series.at(-1)!.year}`;
   const pending = unpaidInvoices(records, today);
   const pendingTotal = pending.reduce((sum, r) => sum + r.totals.totalPaise, 0);
-  const recent = [...records].sort((a, b) => b.date.localeCompare(a.date) || b.invoiceNo.localeCompare(a.invoiceNo)).slice(0, 5);
   const periodQuery = filtersToQuery({ period: filters.period, from: filters.from, to: filters.to }, "all");
 
   return (
     <div className="flex flex-col gap-5">
       <DashboardHeader actions={<PeriodMenu filters={filters} period={period} />} />
+
+      {current.length === 0 ? <PeriodEmptyNotice label={period.label} latestDate={latestDate} /> : null}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <KpiCard
@@ -101,7 +107,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
       />
 
       <div className="grid gap-4 sm:gap-5 lg:grid-cols-3">
-        <Panel title="Monthly billing" className="lg:col-span-2" action={<span className="text-[13px] text-muted">Last 12 months</span>}>
+        <Panel title="Monthly billing" className="lg:col-span-2" action={<span className="text-[13px] text-muted">{chartRange}</span>}>
           <TrendChart points={series} />
         </Panel>
         <Panel
@@ -118,21 +124,26 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
         </Panel>
       </div>
 
-      <div className="grid gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
-        <Panel title="Top customers" action={<span className="text-[13px] text-muted">{period.label}</span>}>
-          <RankedList rows={customerRows(topCustomers(current))} empty="No invoices in this period." />
-        </Panel>
-        <Panel title="Top items" action={<span className="text-[13px] text-muted">{period.label}</span>}>
-          <RankedList rows={itemRows(topItems(current))} empty="No items sold in this period." />
-        </Panel>
-        <Panel
-          title="Recent invoices"
-          className="md:col-span-2 xl:col-span-1"
-          action={<PanelLink href={`/invoices${periodQuery}`}>See all</PanelLink>}
-        >
-          <RecentList invoices={recent} />
-        </Panel>
-      </div>
+      <Panel
+        title="Recent invoices"
+        action={current.length ? <PanelLink href={`/invoices${periodQuery}`}>View all {current.length} →</PanelLink> : undefined}
+      >
+        {current.length ? (
+          <>
+            <p className="-mt-2 mb-4 text-[13px] text-muted">
+              {current.length > RECENT_LIMIT ? `Latest ${RECENT_LIMIT} of ${current.length}` : `${current.length} ${current.length === 1 ? "invoice" : "invoices"}`} in {period.label}
+            </p>
+            <RecentInvoices invoices={current.slice(0, RECENT_LIMIT)} />
+          </>
+        ) : (
+          <div className="flex flex-col items-center gap-3 py-8 text-center">
+            <p className="text-[14px] text-muted">No invoices in {period.label}.</p>
+            <ButtonLink href="/invoices/new" variant="secondary" icon={<PlusIcon />}>
+              Create invoice
+            </ButtonLink>
+          </div>
+        )}
+      </Panel>
     </div>
   );
 }
@@ -140,7 +151,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/">["searc
 function DashboardHeader({ actions }: { actions?: ReactNode }) {
   return (
     <div className="mb-1">
-      <PageHeader title="Overview" subtitle="KHO-GO Sports Wear · billing and payments" actions={actions} />
+      <PageHeader title="Overview" actions={actions} />
     </div>
   );
 }

@@ -188,7 +188,7 @@ export function CreateInvoice({ customers: initialCustomers }: { customers: Cust
   };
 
   return (
-    <div className="flex h-dvh flex-col lg:h-[calc(100dvh-3.5rem)]">
+    <div className="flex h-dvh flex-col lg:h-[calc(100dvh-72px)]">
       <header className="glass-bar z-20 shrink-0 border-b border-black/[0.06] pt-[env(safe-area-inset-top)] lg:bg-transparent lg:backdrop-blur-none">
         <div className="flex h-14 items-center justify-between gap-3 px-2 sm:px-4 lg:h-16 lg:px-8">
           <div className="flex min-w-0 items-center gap-1 lg:gap-3">
@@ -197,7 +197,6 @@ export function CreateInvoice({ customers: initialCustomers }: { customers: Cust
             </Link>
             <div className="min-w-0">
               <h1 className="truncate text-[17px] font-semibold tracking-[-0.02em] lg:text-[22px]">New invoice</h1>
-              <p className="hidden text-[13px] text-muted lg:block">Fill the details on the left — the invoice updates on the right.</p>
             </div>
           </div>
           <div className="flex items-center gap-2">

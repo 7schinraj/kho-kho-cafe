@@ -21,15 +21,27 @@ const LINKS = [
   { href: "/invoices", label: "Invoices", section: "invoices", Icon: ListIcon },
 ] as const;
 
+// On phones this is a slim logo bar (navigation lives in the bottom tab bar);
+// the create screen has its own header there, so the bar only shows from lg up.
 export function TopNavView({ active }: { active: Section }) {
   return (
-    <header className="glass-bar sticky top-0 z-40 hidden border-b border-black/[0.06] lg:block">
-      <div className="flex h-14 items-center gap-8 px-8">
-        <Link href="/" className="flex items-center gap-2.5" aria-label="KHO-GO home">
-          <Image src="/logo.png" alt="" width={36} height={31} className="h-8 w-auto" priority />
-          <span className="text-[15px] font-semibold tracking-[-0.01em] text-navy">KHO-GO</span>
+    <header
+      className={`glass-bar sticky top-0 z-40 border-b border-black/[0.06] pt-[env(safe-area-inset-top)] ${
+        active === "new" ? "hidden lg:block" : ""
+      }`}
+    >
+      <div className="flex h-14 items-center gap-8 px-4 sm:h-16 sm:px-6 lg:h-[72px] lg:px-8">
+        <Link href="/" className="shrink-0" aria-label="KHO-GO Sports Wear, go to dashboard">
+          <Image
+            src="/logo-wide.png"
+            alt="KHO-GO Sports Wear"
+            width={728}
+            height={160}
+            priority
+            className="h-8 w-auto sm:h-9 lg:h-11"
+          />
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-1">
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {LINKS.map(({ href, label, section }) => {
             const isActive = active === section;
             return (
@@ -37,7 +49,7 @@ export function TopNavView({ active }: { active: Section }) {
                 key={href}
                 href={href}
                 aria-current={isActive ? "page" : undefined}
-                className={`rounded-full px-3.5 py-1.5 text-[14px] font-medium transition-colors ${
+                className={`rounded-lg px-4 py-2 text-[15px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-gold/60 ${
                   isActive ? "bg-navy/[0.07] text-navy" : "text-muted hover:text-ink"
                 }`}
               >
@@ -46,7 +58,7 @@ export function TopNavView({ active }: { active: Section }) {
             );
           })}
         </nav>
-        <div className="ml-auto">
+        <div className="ml-auto hidden lg:block">
           {active === "new" ? null : (
             <Link href="/invoices/new" className={buttonClass("primary", "md")}>
               <PlusIcon /> New invoice

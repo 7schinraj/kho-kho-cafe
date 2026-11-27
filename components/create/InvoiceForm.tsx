@@ -3,7 +3,7 @@
 import { Controller, useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
 import { TAX } from "@/lib/config";
 import type { ComputedTotals } from "@/lib/computeTotals";
-import { formatRupee } from "@/lib/format";
+import { formatRupee, todayIso } from "@/lib/format";
 import type { CustomerRecord } from "@/lib/records";
 import type { DiscountType, InvoiceFormValues, InvoiceInput } from "@/lib/schema";
 import { Button } from "../ui/Button";
@@ -33,9 +33,7 @@ export function InvoiceForm({ form, totals, invoiceNo, customers }: InvoiceFormP
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
-      <p className="px-1 text-[13px] text-muted">
-        Fields marked <span className="text-danger">*</span> are required.
-      </p>
+
 
       <Section title="Invoice" description="Number is assigned when you generate the PDF." className="relative z-20">
         <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4">
@@ -55,6 +53,7 @@ export function InvoiceForm({ form, totals, invoiceNo, customers }: InvoiceFormP
                 id="date"
                 label="Date"
                 required
+                max={todayIso()}
                 value={field.value}
                 onChange={field.onChange}
                 onBlur={field.onBlur}

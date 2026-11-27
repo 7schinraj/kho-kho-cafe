@@ -1,6 +1,6 @@
 import { daysBetween, MONTHS_SHORT, monthStart, parseIso } from "./dates";
 import { inPeriod, type Period } from "./periods";
-import { customerKey, type InvoiceRecord } from "./records";
+import type { InvoiceRecord } from "./records";
 
 export type Summary = {
   count: number;
@@ -74,45 +74,6 @@ export function monthlySeries(records: InvoiceRecord[], endIso: string, months =
     else point.unpaidPaise += r.totals.totalPaise;
   }
   return points;
-}
-
-export type RankedCustomer = { name: string; totalPaise: number; count: number; share: number };
-
-export function topCustomers(records: InvoiceRecord[], limit = 5): RankedCustomer[] {
-  const map = new Map<string, RankedCustomer>();
-  for (const r of records) {
-    const key = customerKey(r.billTo.name);
-    const entry = map.get(key) ?? { name: r.billTo.name, totalPaise: 0, count: 0, share: 0 };
-    entry.totalPaise += r.totals.totalPaise;
-    entry.count += 1;
-    map.set(key, entry);
-  }
-  const total = records.reduce((sum, r) => sum + r.totals.totalPaise, 0);
-  return [...map.values()]
-    .map((c) => ({ ...c, share: total ? c.totalPaise / total : 0 }))
-    .sort((a, b) => b.totalPaise - a.totalPaise)
-    .slice(0, limit);
-}
-
-export type RankedItem = { name: string; qty: number; amountPaise: number; share: number };
-
-export function topItems(records: InvoiceRecord[], limit = 5): RankedItem[] {
-  const map = new Map<string, RankedItem>();
-  for (const r of records) {
-    for (const line of r.totals.lines) {
-      const key = line.name.trim().toLowerCase();
-      if (!key) continue;
-      const entry = map.get(key) ?? { name: line.name, qty: 0, amountPaise: 0, share: 0 };
-      entry.qty += line.qty;
-      entry.amountPaise += line.amountPaise;
-      map.set(key, entry);
-    }
-  }
-  const total = [...map.values()].reduce((sum, i) => sum + i.amountPaise, 0);
-  return [...map.values()]
-    .map((i) => ({ ...i, share: total ? i.amountPaise / total : 0 }))
-    .sort((a, b) => b.amountPaise - a.amountPaise)
-    .slice(0, limit);
 }
 
 export type PendingInvoice = InvoiceRecord & { daysPending: number };

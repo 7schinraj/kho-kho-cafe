@@ -1,49 +1,41 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
-import { ExportMenu } from "@/components/invoices/ExportMenu";
+import { Suspense, type ReactNode } from "react";
 import { InvoiceCards, InvoiceTable } from "@/components/invoices/InvoiceList";
-import { InvoicesToolbar } from "@/components/invoices/InvoicesToolbar";
+import { ActiveFilters, InvoicesActions } from "@/components/invoices/InvoicesToolbar";
+import { StatusKpis } from "@/components/invoices/StatusKpis";
 import { buttonClass, ButtonLink } from "@/components/ui/Button";
 import { PlusIcon, Spinner } from "@/components/ui/Icons";
-import { EmptyState, PageContainer, PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState, PageContainer } from "@/components/ui/PageHeader";
 import { listInvoices } from "@/lib/excel";
 import { applyFilters, filtersToQuery, PAGE_SIZE, parseFilters, periodFor } from "@/lib/filters";
-import { formatRupee, todayIso } from "@/lib/format";
-import { summarize } from "@/lib/stats";
+import { todayIso } from "@/lib/format";
+import { summarize, unpaidInvoices } from "@/lib/stats";
 
 export const metadata: Metadata = { title: "Invoices" };
 
 async function InvoicesContent({ searchParams }: { searchParams: PageProps<"/invoices">["searchParams"] }) {
   const params = await searchParams;
   await connection();
+  const today = todayIso();
   const filters = parseFilters(params, "all");
-  const period = periodFor(filters, todayIso());
+  const period = periodFor(filters, today);
   const all = await listInvoices();
   const results = applyFilters(all, filters, period);
   const summary = summarize(results);
+  const kpiBase = applyFilters(all, { ...filters, status: "all" }, period);
+  const oldestPending = unpaidInvoices(kpiBase, today)[0]?.daysPending ?? null;
   const visible = results.slice(0, filters.page * PAGE_SIZE);
   const hasFilters = filters.q || filters.status !== "all" || filters.period !== "all";
 
   return (
     <div className="flex flex-col gap-5">
-      <InvoicesToolbar filters={filters} period={period} resultCount={results.length} />
+      <InvoicesHeader actions={<InvoicesActions filters={filters} period={period} resultCount={results.length} />} />
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-[14px] text-muted">
-          <span className="font-semibold text-ink">{summary.count}</span> {summary.count === 1 ? "invoice" : "invoices"}
-          {period.from ? <> · {period.label}</> : null} · <span className="font-semibold text-ink tabular-nums">{formatRupee(summary.billedPaise)}</span> billed
-          {summary.outstandingPaise > 0 ? (
-            <>
-              {" "}· <span className="font-semibold text-[#9a6a0c] tabular-nums">{formatRupee(summary.outstandingPaise)}</span> outstanding
-            </>
-          ) : null}
-        </p>
-        <div className="sm:hidden">
-          <ExportMenu filters={filters} disabled={results.length === 0} />
-        </div>
-      </div>
+      <ActiveFilters filters={filters} period={period} />
+
+      {all.length ? <StatusKpis filters={filters} summary={summarize(kpiBase)} oldestPendingDays={oldestPending} /> : null}
 
       {all.length === 0 ? (
         <EmptyState
@@ -63,7 +55,7 @@ async function InvoicesContent({ searchParams }: { searchParams: PageProps<"/inv
         />
       ) : (
         <>
-          <InvoiceTable records={visible} />
+          <InvoiceTable records={visible} summary={summary} />
           <InvoiceCards records={visible} />
           {visible.length < results.length ? (
             <div className="flex justify-center pt-2">
@@ -82,21 +74,32 @@ async function InvoicesContent({ searchParams }: { searchParams: PageProps<"/inv
   );
 }
 
+function InvoicesHeader({ actions }: { actions?: ReactNode }) {
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+      <div className="min-w-0">
+        <h1 className="text-[30px] leading-tight font-bold tracking-[-0.03em] text-ink lg:text-[34px]">Invoices</h1>
+      </div>
+      {actions}
+    </header>
+  );
+}
+
 export default function InvoicesPage(props: PageProps<"/invoices">) {
   return (
     <PageContainer>
-      <div className="flex flex-col gap-6">
-        <PageHeader title="Invoices" subtitle="Every bill you've generated, with payment status." />
-        <Suspense
-          fallback={
+      <Suspense
+        fallback={
+          <div className="flex flex-col gap-5">
+            <InvoicesHeader />
             <div className="grid h-64 place-items-center text-muted">
               <Spinner className="size-6" />
             </div>
-          }
-        >
-          <InvoicesContent searchParams={props.searchParams} />
-        </Suspense>
-      </div>
+          </div>
+        }
+      >
+        <InvoicesContent searchParams={props.searchParams} />
+      </Suspense>
     </PageContainer>
   );
 }

@@ -60,9 +60,11 @@ type DatePickerProps = {
   error?: string;
   ref?: Ref<HTMLButtonElement>;
   align?: "left" | "right";
+  /** Latest selectable day (YYYY-MM-DD); later days are shown but can't be picked. */
+  max?: string;
 };
 
-export function DatePicker({ id, label, value, onChange, onBlur, required, error, ref, align = "right" }: DatePickerProps) {
+export function DatePicker({ id, label, value, onChange, onBlur, required, error, ref, align = "right", max }: DatePickerProps) {
   const selected = parseIso(value);
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState<Ymd>(() => selected ?? today());
@@ -92,7 +94,10 @@ export function DatePicker({ id, label, value, onChange, onBlur, required, error
     if (restoreFocus) triggerRef.current?.focus();
   };
 
+  const isBlocked = (day: Ymd) => !!max && toIso(day) > max;
+
   const choose = (day: Ymd) => {
+    if (isBlocked(day)) return;
     onChange(toIso(day));
     close();
   };
@@ -184,8 +189,9 @@ export function DatePicker({ id, label, value, onChange, onBlur, required, error
             <button
               type="button"
               aria-label="Next month"
+              disabled={!!max && toIso(cursor).slice(0, 7) >= max.slice(0, 7)}
               onClick={() => setCursor(addMonths(cursor, 1))}
-              className="grid size-9 place-items-center rounded-full text-navy transition-colors hover:bg-navy/[0.06]"
+              className="grid size-9 place-items-center rounded-full text-navy transition-colors hover:bg-navy/[0.06] disabled:text-faint disabled:hover:bg-transparent"
             >
               <ChevronIcon direction="right" />
             </button>
@@ -215,6 +221,7 @@ export function DatePicker({ id, label, value, onChange, onBlur, required, error
             const isSelected = sameDay(day, selected);
             const isToday = sameDay(day, now);
             const isCursor = day.d === cursor.d;
+            const blocked = isBlocked(day);
             return (
               <button
                 key={day.d}
@@ -222,17 +229,20 @@ export function DatePicker({ id, label, value, onChange, onBlur, required, error
                 tabIndex={isCursor ? 0 : -1}
                 data-cursor={isCursor}
                 aria-pressed={isSelected}
+                aria-disabled={blocked || undefined}
                 aria-current={isToday ? "date" : undefined}
-                aria-label={formatLong(day)}
+                aria-label={blocked ? `${formatLong(day)}, not available` : formatLong(day)}
                 onClick={() => choose(day)}
                 className={`mx-auto grid place-items-center rounded-full tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-gold/70 ${
                   asSheet ? "size-11 text-[16px]" : "size-9 text-[14px]"
                 } ${
-                  isSelected
-                    ? "bg-navy font-semibold text-white"
-                    : isToday
-                      ? "font-semibold text-gold hover:bg-gold/10"
-                      : "text-ink hover:bg-black/[0.05]"
+                  blocked
+                    ? "cursor-not-allowed text-black/20"
+                    : isSelected
+                      ? "bg-navy font-semibold text-white"
+                      : isToday
+                        ? "font-semibold text-gold hover:bg-gold/10"
+                        : "text-ink hover:bg-black/[0.05]"
                 }`}
               >
                 {day.d}

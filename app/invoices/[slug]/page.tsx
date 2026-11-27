@@ -75,7 +75,7 @@ async function InvoiceDetail({ params }: { params: PageProps<"/invoices/[slug]">
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-        <aside className="flex flex-col gap-4 lg:order-2 lg:sticky lg:top-20">
+        <aside className="flex flex-col gap-4 lg:order-2 lg:sticky lg:top-24">
           <section className="glass relative z-10 rounded-[22px] p-5">
             <p className="text-[13px] text-muted">Total amount</p>
             <p className="mt-0.5 text-[32px] leading-tight font-bold tracking-[-0.03em] text-navy tabular-nums">

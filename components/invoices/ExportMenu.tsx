@@ -1,78 +1,55 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
 import { filtersToQuery, type Filters } from "@/lib/filters";
-import { buttonClass } from "../ui/Button";
 import { ExportIcon, FileIcon } from "../ui/Icons";
+import { Popover } from "../ui/Popover";
 
 const FORMATS = [
-  { format: "xlsx", label: "Excel", hint: "Invoices + items sheets" },
-  { format: "csv", label: "CSV", hint: "Plain list for any app" },
-  { format: "pdf", label: "PDF report", hint: "Summary with totals" },
+  { format: "xlsx", label: "Excel", hint: "Invoices + items sheets, with totals" },
+  { format: "csv", label: "CSV", hint: "Plain list for any spreadsheet app" },
+  { format: "pdf", label: "PDF report", hint: "Printable summary with totals" },
 ] as const;
 
-export function ExportMenu({ filters, disabled }: { filters: Filters; disabled?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const menuId = useId();
+const triggerClass = (open: boolean, disabled: boolean) =>
+  `inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border bg-white px-3 text-[14px] font-medium transition-colors sm:px-4 ${
+    disabled ? "pointer-events-none border-black/[0.06] text-faint" : "text-ink hover:border-black/20"
+  } ${open ? "border-navy/40 ring-2 ring-gold/40" : "border-black/[0.1]"}`;
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  const query = filtersToQuery({ ...filters, page: 1, sort: filters.sort }, "all");
-
+export function ExportMenu({ filters, disabled = false }: { filters: Filters; disabled?: boolean }) {
+  const query = filtersToQuery({ ...filters, page: 1 }, "all");
   return (
-    <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        disabled={disabled}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        onClick={() => setOpen((v) => !v)}
-        className={buttonClass("secondary", "md")}
-      >
-        <ExportIcon /> Export
-      </button>
-      {open ? (
-        <div
-          id={menuId}
-          role="menu"
-          className="glass absolute right-0 top-[calc(100%+6px)] z-50 w-60 rounded-2xl p-1.5 shadow-[0_12px_40px_-12px_rgba(19,40,77,0.18)]"
-          style={{ backgroundColor: "rgb(255 255 255 / 0.94)" }}
-        >
+    <Popover
+      title="Export filtered invoices"
+      width="w-[300px]"
+      triggerLabel={disabled ? "Export (no invoices to export)" : "Export"}
+      triggerClassName={(open) => triggerClass(open, disabled)}
+      trigger={
+        <>
+          <ExportIcon className="size-[18px]" />
+          <span className="hidden sm:inline">Export</span>
+        </>
+      }
+    >
+      {(close) => (
+        <div className="-mx-1 flex flex-col">
           {FORMATS.map(({ format, label, hint }) => (
             <a
               key={format}
-              role="menuitem"
               href={`/api/invoices/export${query ? `${query}&` : "?"}format=${format}`}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-navy/[0.06]"
+              onClick={close}
+              className="flex items-center gap-3 rounded-md px-3 py-2.5 outline-none hover:bg-black/[0.04] focus-visible:ring-2 focus-visible:ring-gold/60"
             >
-              <span className="grid size-8 place-items-center rounded-lg bg-fill text-navy">
+              <span className="grid size-9 shrink-0 place-items-center rounded-md border border-black/[0.06] bg-fill text-navy">
                 <FileIcon />
               </span>
-              <span>
+              <span className="min-w-0">
                 <span className="block text-[14px] font-medium text-ink">{label}</span>
-                <span className="block text-[12px] text-muted">{hint}</span>
+                <span className="block truncate text-[12.5px] text-muted">{hint}</span>
               </span>
             </a>
           ))}
         </div>
-      ) : null}
-    </div>
+      )}
+    </Popover>
   );
 }

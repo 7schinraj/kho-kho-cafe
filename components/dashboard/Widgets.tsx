@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { shortDate } from "@/lib/dates";
 import { formatRupeeWhole } from "@/lib/format";
 import type { InvoiceRecord } from "@/lib/records";
-import type { PendingInvoice, RankedCustomer, RankedItem } from "@/lib/stats";
-import { ArrowUpIcon } from "../ui/Icons";
+import type { PendingInvoice } from "@/lib/stats";
+import { ArrowUpIcon, ChevronIcon } from "../ui/Icons";
 import { QuickMarkPaid } from "../invoices/MarkPaidControl";
 import { StatusPill } from "../invoices/StatusPill";
 
@@ -125,76 +125,83 @@ export function OutstandingList({ invoices }: { invoices: PendingInvoice[] }) {
   );
 }
 
-export function RankedList({
-  rows,
-  empty,
-}: {
-  rows: { key: string; title: string; subtitle: string; value: string; share: number }[];
-  empty: string;
-}) {
-  if (!rows.length) return <p className="py-6 text-center text-[14px] text-muted">{empty}</p>;
+function itemsSummary(record: InvoiceRecord): string {
+  const [first, ...rest] = record.items;
+  if (!first) return "—";
+  const qty = record.items.reduce((n, i) => n + i.qty, 0);
+  return `${rest.length ? `${first.name} +${rest.length} more` : first.name} · ${qty.toLocaleString("en-IN")} pcs`;
+}
+
+const RECENT_COLUMNS = "md:grid-cols-[minmax(0,2.2fr)_110px_minmax(0,1.6fr)_130px_92px_16px]";
+
+export function RecentInvoices({ invoices }: { invoices: InvoiceRecord[] }) {
   return (
-    <ol className="flex flex-col gap-3.5">
-      {rows.map((row, i) => (
-        <li key={row.key} className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="min-w-0 truncate text-[15px]">
-              <span className="mr-2 text-faint tabular-nums">{i + 1}</span>
-              <span className="font-medium">{row.title}</span>
-            </p>
-            <p className="shrink-0 text-[14px] font-semibold tabular-nums">{row.value}</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/[0.05]">
-              <div className="h-full rounded-full bg-chart-paid" style={{ width: `${Math.max(2, row.share * 100)}%` }} />
-            </div>
-            <p className="w-24 shrink-0 truncate text-right text-[12px] text-muted">{row.subtitle}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
+    <div className="-mx-2">
+      <div
+        aria-hidden
+        className={`hidden px-3 pb-2 text-[12px] font-medium text-muted md:grid md:items-center md:gap-4 ${RECENT_COLUMNS}`}
+      >
+        <span>Customer</span>
+        <span>Date</span>
+        <span>Items</span>
+        <span className="text-right">Amount</span>
+        <span>Status</span>
+        <span />
+      </div>
+      <ul className="flex flex-col md:border-t md:border-black/[0.05]">
+        {invoices.map((r) => (
+          <li key={r.invoiceNo} className="md:border-b md:border-black/[0.04] md:last:border-0">
+            <Link
+              href={`/invoices/${r.slug}`}
+              className={`group flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-navy/[0.03] md:grid md:gap-4 md:rounded-none md:px-3 ${RECENT_COLUMNS}`}
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <span
+                  aria-hidden
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-navy/[0.07] text-[15px] font-semibold text-navy"
+                >
+                  {r.billTo.name.charAt(0).toUpperCase() || "?"}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-semibold text-ink">{r.billTo.name}</span>
+                  <span className="block truncate text-[12.5px] text-muted tabular-nums">
+                    {r.invoiceNo}
+                    <span className="md:hidden"> · {shortDate(r.date, false)}</span>
+                  </span>
+                </span>
+              </div>
+              <span className="hidden text-[14px] text-muted tabular-nums md:block">{shortDate(r.date)}</span>
+              <span className="hidden truncate text-[14px] text-muted md:block">{itemsSummary(r)}</span>
+              <span className="flex shrink-0 flex-col items-end gap-1 md:contents">
+                <span className="text-[15px] font-semibold tabular-nums md:text-right">{formatRupeeWhole(r.totals.totalPaise)}</span>
+                <span>
+                  <StatusPill status={r.status} />
+                </span>
+              </span>
+              <ChevronIcon
+                direction="right"
+                className="hidden size-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-navy md:block"
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
-export function customerRows(customers: RankedCustomer[]) {
-  return customers.map((c) => ({
-    key: c.name,
-    title: c.name,
-    subtitle: `${c.count} ${c.count === 1 ? "invoice" : "invoices"}`,
-    value: formatRupeeWhole(c.totalPaise),
-    share: c.share,
-  }));
-}
-
-export function itemRows(items: RankedItem[]) {
-  return items.map((item) => ({
-    key: item.name,
-    title: item.name,
-    subtitle: `${item.qty.toLocaleString("en-IN")} pcs`,
-    value: formatRupeeWhole(item.amountPaise),
-    share: item.share,
-  }));
-}
-
-export function RecentList({ invoices }: { invoices: InvoiceRecord[] }) {
+export function PeriodEmptyNotice({ label, latestDate }: { label: string; latestDate: string }) {
   return (
-    <ul className="-mx-2 flex flex-col">
-      {invoices.map((r) => (
-        <li key={r.invoiceNo}>
-          <Link href={`/invoices/${r.slug}`} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-black/[0.02]">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-medium">{r.billTo.name}</p>
-              <p className="truncate text-[12.5px] text-muted tabular-nums">
-                {r.invoiceNo} · {shortDate(r.date, false)}
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-col items-end gap-1">
-              <p className="text-[14px] font-semibold tabular-nums">{formatRupeeWhole(r.totals.totalPaise)}</p>
-              <StatusPill status={r.status} />
-            </div>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="glass flex flex-col gap-3 rounded-[22px] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div>
+        <p className="text-[15px] font-semibold">No invoices in {label}</p>
+        <p className="mt-0.5 text-[13.5px] text-muted">
+          The figures below are zero for this period. Your latest invoice is dated {shortDate(latestDate)}.
+        </p>
+      </div>
+      <Link href="/?period=all" className="shrink-0 text-[14px] font-medium text-navy hover:underline">
+        Show all time →
+      </Link>
+    </div>
   );
 }

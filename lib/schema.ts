@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { computeTotals } from "./computeTotals";
+import { todayIso } from "./format";
 
 const GSTIN_PATTERN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
@@ -34,7 +35,10 @@ const discountSchema = z.object({
 
 export const invoiceSchema = z
   .object({
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a valid date"),
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a valid date")
+      .refine((d) => d <= todayIso(), "Invoice date can't be in the future"),
     billTo: z.object({
       name: z.string().trim().min(1, "Customer name is required"),
       address: z.string().trim().min(1, "Address is required"),
