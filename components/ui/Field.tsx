@@ -80,6 +80,7 @@ export function InputField({
       <input
         id={id}
         required={required}
+        enterKeyHint="next"
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
         className={`${controlClass} h-11 ${className}`}

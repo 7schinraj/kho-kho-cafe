@@ -1,7 +1,8 @@
 "use client";
 
-// PHASE2: import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { DEFAULT_PLACE_OF_SUPPLY } from "@/lib/config";
@@ -228,6 +229,28 @@ export function CreateInvoice() {
 
   const submit = handleSubmit(onValid, onInvalid);
 
+  const tabScroll = useRef<Record<Tab, number>>({ form: 0, preview: 0 });
+  const changeTab = (next: Tab) => {
+    if (next === tab) return;
+    tabScroll.current[tab] = window.scrollY;
+    setTab(next);
+    requestAnimationFrame(() => window.scrollTo({ top: tabScroll.current[next] }));
+  };
+
+  // Phone keyboards' Enter/"Next" moves to the next field instead of submitting (and generating) the invoice.
+  const onFormKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    const fields = [...event.currentTarget.querySelectorAll<HTMLElement>("input:not([type=hidden]):not([disabled]):not([readonly]), textarea")].filter(
+      (el) => el.offsetParent !== null,
+    );
+    const next = fields[fields.indexOf(target) + 1];
+    if (next) next.focus();
+    else target.blur();
+  };
+
   const onShare = async () => {
     if (notice?.kind !== "success") return;
     const outcome = await shareInvoice(notice);
@@ -241,6 +264,7 @@ export function CreateInvoice() {
     setShareHint(null);
     setDialogOpen(false);
     setTab("form");
+    window.scrollTo({ top: 0 });
     try {
       localStorage.removeItem(DRAFT_KEY);
     } catch {}
@@ -274,65 +298,74 @@ export function CreateInvoice() {
     totals,
   };
 
+  const clearButton = (
+    <button
+      type="button"
+      onClick={onClearClick}
+      aria-label={confirmClear ? "Tap again to clear the form" : "Clear form"}
+      title={confirmClear ? "Tap again to clear" : "Clear form"}
+      className={`inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg px-2.5 text-[14px] font-medium transition-colors ${
+        confirmClear ? "bg-danger/[0.1] text-danger" : "text-navy hover:bg-navy/[0.06] lg:bg-black/[0.05] lg:px-3.5 lg:text-ink lg:hover:bg-black/[0.08]"
+      }`}
+    >
+      <ResetIcon className="size-[17px]" />
+      <span className={confirmClear ? "" : "max-lg:sr-only"}>{confirmClear ? "Clear?" : "Clear"}</span>
+    </button>
+  );
+
+  // Phones scroll the whole page (not an inner box), so the browser can bring the next field above the
+  // on-screen keyboard. Laptops keep the fixed-height split view with each side scrolling on its own.
   return (
     <div
       inert={generating !== null}
-      className="flex h-[calc(100dvh-48px-env(safe-area-inset-top))] flex-col sm:h-[calc(100dvh-64px-env(safe-area-inset-top))] lg:h-[calc(100dvh-72px-env(safe-area-inset-top))]"
+      className="lg:flex lg:h-[calc(100dvh-72px-env(safe-area-inset-top))] lg:flex-col"
     >
-      <header className="glass-bar z-20 shrink-0 border-b border-black/[0.06] lg:bg-transparent lg:backdrop-blur-none">
-        <div className="flex h-[52px] items-center gap-2 px-3 sm:h-14 sm:gap-3 sm:px-6 lg:h-16 lg:px-8">
-          <h1 className="hidden text-[22px] font-semibold tracking-[-0.02em] lg:block">New invoice</h1>
-
-          {/* Phones: icon-only tabs and a Clear icon in one slim row (the logo bar above already names the app) */}
-          <div className="min-w-0 flex-1 lg:hidden">
+      {/* Phone navbar: logo, Details/Preview tabs and Clear in one bar (the global navbar is laptop-only) */}
+      <header className="glass-bar sticky top-0 z-30 border-b border-black/[0.06] pt-[env(safe-area-inset-top)] lg:hidden">
+        <div className="flex h-[60px] items-center gap-3 px-4 sm:px-6">
+          <Link href="/" aria-label="KHO-GO Sports Wear" className="shrink-0">
+            <Image src="/logo-wide.png" alt="KHO-GO Sports Wear" width={728} height={160} priority className="h-7 w-auto" />
+          </Link>
+          <div className="ml-auto flex items-center gap-1.5">
             <SegmentedControl
               label="View"
               value={tab}
-              onChange={setTab}
+              onChange={changeTab}
               iconsOnlyOnPhone
-              className="max-w-[200px] sm:max-w-[260px]"
+              className="w-[88px] sm:w-[220px]"
               options={[
-                { value: "form", label: "Details", icon: <EditIcon className="size-[18px]" /> },
-                { value: "preview", label: "Preview", icon: <EyeIcon className="size-[18px]" /> },
+                { value: "form", label: "Details", icon: <EditIcon className="size-4" /> },
+                { value: "preview", label: "Preview", icon: <EyeIcon className="size-4" /> },
               ]}
             />
+            {clearButton}
           </div>
+        </div>
+      </header>
 
+      {/* Laptop toolbar under the global navbar */}
+      <header className="shrink-0 max-lg:hidden">
+        <div className="flex h-16 items-center gap-3 px-8">
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em]">New invoice</h1>
           <div className="ml-auto flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClearClick}
-              aria-label={confirmClear ? "Tap again to clear the form" : "Clear form"}
-              title={confirmClear ? "Tap again to clear" : "Clear form"}
-              className={`inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-[14px] font-medium transition-colors lg:h-10 lg:bg-black/[0.05] lg:hover:bg-black/[0.08] ${
-                confirmClear ? "bg-danger/[0.1] text-danger" : "text-navy hover:bg-navy/[0.06] lg:text-ink"
-              }`}
-            >
-              <ResetIcon className="size-[18px]" />
-              <span className={confirmClear ? "" : "max-lg:sr-only"}>{confirmClear ? "Clear?" : "Clear"}</span>
-            </button>
+            {clearButton}
             {done ? (
-              <Button icon={<WhatsAppIcon />} onClick={onShare} className="max-lg:hidden">
+              <Button icon={<WhatsAppIcon />} onClick={onShare}>
                 Share on WhatsApp
               </Button>
             ) : null}
-            <Button
-              variant={done ? "secondary" : "primary"}
-              icon={<DownloadIcon />}
-              loading={submitting}
-              onClick={submit}
-              className="max-lg:hidden"
-            >
+            <Button variant={done ? "secondary" : "primary"} icon={<DownloadIcon />} loading={submitting} onClick={submit}>
               {done ? "Generate again" : "Generate PDF"}
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="grid min-h-0 flex-1 lg:grid-cols-2 lg:border-t lg:border-black/[0.06]">
-        <div className={`scroll-pane min-h-0 ${tab === "form" ? "block" : "hidden"} lg:block`} aria-label="Invoice details">
+      <main className="lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-2 lg:border-t lg:border-black/[0.06]">
+        <div className={`${tab === "form" ? "block" : "hidden"} lg:block lg:scroll-pane lg:min-h-0`} aria-label="Invoice details">
           <form
             onSubmit={submit}
+            onKeyDown={onFormKeyDown}
             noValidate
             className="mx-auto w-full max-w-2xl px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+96px)] sm:px-6 sm:pt-6 lg:max-w-none lg:px-8 lg:pt-6 lg:pb-12 xl:px-12"
           >
@@ -345,7 +378,7 @@ export function CreateInvoice() {
         </div>
 
         <div
-          className={`scroll-pane min-h-0 bg-black/[0.025] lg:border-l lg:border-black/[0.06] ${
+          className={`bg-black/[0.025] lg:scroll-pane lg:min-h-0 lg:border-l lg:border-black/[0.06] ${
             tab === "preview" ? "block" : "hidden"
           } ${actualSize && !isDesktop ? "overflow-x-auto" : ""} lg:block`}
           aria-label="Invoice preview"
@@ -354,16 +387,16 @@ export function CreateInvoice() {
             <p className="text-[13px] font-medium text-muted">Live preview</p>
             <p className="text-[13px] text-faint">A4 · updates as you type</p>
           </div>
-          <div className="sticky left-0 flex justify-end px-3 pt-2 sm:px-6 lg:hidden">
+          <div className="sticky left-0 flex justify-end px-4 pt-3 sm:px-6 lg:hidden">
             <button
               type="button"
               onClick={() => setActualSize((v) => !v)}
               aria-pressed={actualSize}
               aria-label={actualSize ? "Fit invoice to screen" : "Show invoice at actual size"}
               title={actualSize ? "Fit to screen" : "Actual size"}
-              className="grid size-11 place-items-center rounded-lg border border-black/[0.1] bg-white text-navy transition-colors hover:border-black/20"
+              className="grid size-10 place-items-center rounded-lg border border-black/[0.1] bg-white text-navy transition-colors hover:border-black/20"
             >
-              {actualSize ? <ShrinkIcon className="size-[18px]" /> : <ExpandIcon className="size-[18px]" />}
+              {actualSize ? <ShrinkIcon className="size-4" /> : <ExpandIcon className="size-4" />}
             </button>
           </div>
           <div className="pb-[calc(env(safe-area-inset-bottom)+96px)] lg:pb-6">

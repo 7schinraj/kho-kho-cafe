@@ -68,11 +68,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   "components/nav/AppNav.tsx": `import Image from "next/image";
 import Link from "next/link";
 
-// Phase 1: just the logo bar. Navigation (dashboard / invoices / tab bar) returns in phase 2.
+// Phase 1: just the logo bar, on laptops. On phones the invoice screen has its own navbar with the logo,
+// the Details/Preview tabs and Clear. Navigation (dashboard / invoices / tab bar) returns in phase 2.
 export function TopNavView() {
   return (
-    <header className="glass-bar sticky top-0 z-40 border-b border-black/[0.06] pt-[env(safe-area-inset-top)]">
-      <div className="flex h-12 items-center px-4 sm:h-16 sm:px-6 lg:h-[72px] lg:px-8">
+    <header className="glass-bar sticky top-0 z-40 border-b border-black/[0.06] pt-[env(safe-area-inset-top)] max-lg:hidden">
+      <div className="flex h-[72px] items-center px-8">
         <Link href="/" className="shrink-0" aria-label="KHO-GO Sports Wear">
           <Image
             src="/logo-wide.png"

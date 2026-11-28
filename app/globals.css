@@ -205,3 +205,11 @@ body::before {
     animation: ai-shimmer 1.8s linear infinite;
   }
 }
+
+/* Phones scroll the page under a sticky navbar: keep focused fields clear of it */
+@media (max-width: 1023px) {
+  html {
+    scroll-padding-top: calc(env(safe-area-inset-top) + 76px);
+    scroll-padding-bottom: 24px;
+  }
+}
