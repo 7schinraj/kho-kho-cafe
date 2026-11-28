@@ -42,5 +42,5 @@ export function todayIso(): string {
 }
 
 export function invoiceFileName(invoiceNo: string): string {
-  return `KHO-GO_Invoice_${invoiceNo.replace(/\//g, "-")}.pdf`;
+  return `KHO-GO_Invoice_${invoiceNo.replace(/[^A-Za-z0-9._-]+/g, "-")}.pdf`;
 }

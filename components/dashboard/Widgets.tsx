@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { shortDate } from "@/lib/dates";
-import { formatRupeeWhole } from "@/lib/format";
 import type { InvoiceRecord } from "@/lib/records";
 import type { PendingInvoice } from "@/lib/stats";
 import { ArrowUpIcon, ChevronIcon } from "../ui/Icons";
+import { Money } from "../ui/Money";
 import { QuickMarkPaid } from "../invoices/MarkPaidControl";
 import { StatusPill } from "../invoices/StatusPill";
 
@@ -42,13 +42,13 @@ type Delta = { value: number | null; label: string; goodWhenUp?: boolean };
 
 export function KpiCard({
   label,
-  value,
+  paise,
   detail,
   delta,
   tone = "default",
 }: {
   label: string;
-  value: string;
+  paise: number;
   detail?: ReactNode;
   delta?: Delta;
   tone?: "default" | "accent";
@@ -56,8 +56,8 @@ export function KpiCard({
   return (
     <div className={`glass flex min-w-0 flex-col rounded-[22px] p-4 sm:p-5 ${tone === "accent" ? "ring-1 ring-gold/30" : ""}`}>
       <p className="text-[13px] font-medium text-muted">{label}</p>
-      <p className="mt-1 truncate text-[22px] leading-tight font-bold tracking-[-0.03em] text-ink tabular-nums sm:text-[26px]">
-        {value}
+      <p className="mt-1 text-[clamp(19px,5.6vw,22px)] leading-tight font-bold tracking-[-0.03em] text-ink sm:text-[26px]">
+        <Money paise={paise} compactOnTiny />
       </p>
       {delta && delta.value !== null ? (
         <p className="mt-1.5 flex flex-wrap items-center gap-x-1 text-[12.5px] text-muted">
@@ -73,16 +73,16 @@ export function KpiCard({
             <ArrowUpIcon className={`size-3 ${delta.value < 0 ? "rotate-180" : ""}`} />
             {Math.abs(delta.value) >= 1000 ? ">999" : Math.abs(delta.value).toFixed(0)}%
           </span>
-          <span className="truncate">{delta.label}</span>
+          <span>{delta.label}</span>
         </p>
       ) : detail ? (
-        <p className="mt-1.5 truncate text-[12.5px] text-muted">{detail}</p>
+        <p className="mt-1.5 text-[12.5px] leading-snug text-muted">{detail}</p>
       ) : null}
     </div>
   );
 }
 
-export function StatStrip({ stats }: { stats: { label: string; value: string }[] }) {
+export function StatStrip({ stats }: { stats: { label: string; value?: string; paise?: number }[] }) {
   return (
     <div className="glass grid grid-cols-2 rounded-[22px] sm:grid-cols-4">
       {stats.map((s, i) => (
@@ -93,7 +93,9 @@ export function StatStrip({ stats }: { stats: { label: string; value: string }[]
           } ${i === 2 ? "sm:border-l" : ""}`}
         >
           <p className="text-[12.5px] text-muted">{s.label}</p>
-          <p className="mt-0.5 truncate text-[16px] font-semibold tabular-nums">{s.value}</p>
+          <p className="mt-0.5 text-[clamp(14px,4.2vw,16px)] font-semibold tabular-nums sm:text-[16px]">
+            {s.paise !== undefined ? <Money paise={s.paise} compactOnTiny /> : s.value}
+          </p>
         </div>
       ))}
     </div>
@@ -105,20 +107,24 @@ export function OutstandingList({ invoices }: { invoices: PendingInvoice[] }) {
     return <p className="py-6 text-center text-[14px] text-muted">Nothing pending — every invoice is paid. 🎉</p>;
   }
   return (
-    <ul className="-mx-2 flex flex-col">
+    <ul className="-mx-2 flex flex-col divide-y divide-black/[0.05]">
       {invoices.map((r) => (
-        <li key={r.invoiceNo} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-black/[0.02]">
-          <Link href={`/invoices/${r.slug}`} className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-medium">{r.billTo.name}</p>
-            <p className="truncate text-[12.5px] text-muted tabular-nums">
+        <li key={r.invoiceNo} className="px-2 py-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <Link href={`/invoices/${r.slug}`} className="min-w-0 flex-1 truncate text-[15px] font-medium hover:underline">
+              {r.billTo.name}
+            </Link>
+            <Money paise={r.totals.totalPaise} className="shrink-0 text-[15px] font-semibold" />
+          </div>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <p className="min-w-0 truncate text-[12.5px] text-muted tabular-nums">
               {r.invoiceNo} ·{" "}
               <span className={r.daysPending > 30 ? "font-medium text-danger" : ""}>
                 {r.daysPending === 0 ? "today" : `${r.daysPending} ${r.daysPending === 1 ? "day" : "days"}`}
               </span>
             </p>
-          </Link>
-          <p className="shrink-0 text-[15px] font-semibold tabular-nums">{formatRupeeWhole(r.totals.totalPaise)}</p>
-          <QuickMarkPaid slug={r.slug} />
+            <QuickMarkPaid slug={r.slug} />
+          </div>
         </li>
       ))}
     </ul>
@@ -158,7 +164,7 @@ export function RecentInvoices({ invoices }: { invoices: InvoiceRecord[] }) {
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 <span
                   aria-hidden
-                  className="grid size-10 shrink-0 place-items-center rounded-full bg-navy/[0.07] text-[15px] font-semibold text-navy"
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-navy/[0.07] text-[14px] font-semibold text-navy sm:size-10 sm:text-[15px]"
                 >
                   {r.billTo.name.charAt(0).toUpperCase() || "?"}
                 </span>
@@ -173,7 +179,7 @@ export function RecentInvoices({ invoices }: { invoices: InvoiceRecord[] }) {
               <span className="hidden text-[14px] text-muted tabular-nums md:block">{shortDate(r.date)}</span>
               <span className="hidden truncate text-[14px] text-muted md:block">{itemsSummary(r)}</span>
               <span className="flex shrink-0 flex-col items-end gap-1 md:contents">
-                <span className="text-[15px] font-semibold tabular-nums md:text-right">{formatRupeeWhole(r.totals.totalPaise)}</span>
+                <Money paise={r.totals.totalPaise} className="text-[15px] font-semibold md:text-right" />
                 <span>
                   <StatusPill status={r.status} />
                 </span>

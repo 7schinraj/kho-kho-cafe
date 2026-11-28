@@ -5,7 +5,7 @@ import { formatRupeeCompact, formatRupeeWhole } from "@/lib/format";
 import type { MonthPoint } from "@/lib/stats";
 
 const H = 220;
-const PAD = { top: 12, right: 8, bottom: 26, left: 44 };
+const BASE_PAD = { top: 12, right: 8, bottom: 26, left: 44 };
 const GAP = 2;
 const RADIUS = 4;
 
@@ -38,6 +38,7 @@ function useWidth(initial: number) {
 
 export function TrendChart({ points }: { points: MonthPoint[] }) {
   const { ref, width: W } = useWidth(640);
+  const PAD = { ...BASE_PAD, left: W < 420 ? 36 : BASE_PAD.left };
   const [hover, setHover] = useState<number | null>(null);
   const totals = points.map((p) => p.paidPaise + p.unpaidPaise);
   const max = niceMax(Math.max(...totals));

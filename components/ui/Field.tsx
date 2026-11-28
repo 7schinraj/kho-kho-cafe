@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, Ref, TextareaHTMLAttributes } from "react";
 
 export const controlClass =
-  "w-full rounded-xl bg-fill px-3.5 text-[15px] text-ink placeholder:text-faint outline-none transition-[background-color,box-shadow] duration-150 focus:bg-white focus:ring-2 focus:ring-gold/60 aria-[invalid=true]:bg-danger/[0.04] aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-danger/40";
+  "w-full rounded-xl bg-fill px-3.5 text-base text-ink sm:text-[15px] placeholder:text-faint outline-none transition-[background-color,box-shadow] duration-150 focus:bg-white focus:ring-2 focus:ring-gold/60 aria-[invalid=true]:bg-danger/[0.04] aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-danger/40";
 
 type FieldLabelProps = { htmlFor?: string; id?: string; required?: boolean; optional?: boolean; children: ReactNode };
 

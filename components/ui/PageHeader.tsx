@@ -13,7 +13,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 }
 
 export function PageContainer({ children }: { children: ReactNode }) {
-  return <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-32 sm:px-6 lg:px-8 lg:pt-10 lg:pb-16">{children}</main>;
+  return <main className="mx-auto w-full max-w-7xl px-4 pt-6 pb-[calc(env(safe-area-inset-bottom)+104px)] sm:px-6 lg:px-8 lg:pt-10 lg:pb-16">{children}</main>;
 }
 
 export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {

@@ -1,4 +1,6 @@
-type Option<T extends string> = { value: T; label: string; ariaLabel?: string };
+import type { ReactNode } from "react";
+
+type Option<T extends string> = { value: T; label: string; ariaLabel?: string; icon?: ReactNode };
 
 type SegmentedControlProps<T extends string> = {
   options: Option<T>[];
@@ -7,6 +9,8 @@ type SegmentedControlProps<T extends string> = {
   label: string;
   kind?: "tabs" | "radio";
   size?: "sm" | "md";
+  /** With option icons: show only the icons below the sm breakpoint (labels stay for screen readers). */
+  iconsOnlyOnPhone?: boolean;
   className?: string;
 };
 
@@ -17,6 +21,7 @@ export function SegmentedControl<T extends string>({
   label,
   kind = "tabs",
   size = "md",
+  iconsOnlyOnPhone = false,
   className = "",
 }: SegmentedControlProps<T>) {
   const index = Math.max(0, options.findIndex((o) => o.value === value));
@@ -47,11 +52,12 @@ export function SegmentedControl<T extends string>({
             aria-selected={isRadio ? undefined : selected}
             aria-label={option.ariaLabel}
             onClick={() => onChange(option.value)}
-            className={`relative z-10 rounded-[8px] font-medium transition-colors ${
-              size === "sm" ? "h-10 px-3 text-[15px]" : "h-8 text-[13px]"
+            className={`relative z-10 inline-flex items-center justify-center gap-2 rounded-[8px] font-medium transition-colors ${
+              size === "sm" ? "h-10 px-3 text-[15px]" : "h-9 text-[13px] sm:h-8"
             } ${selected ? "text-ink" : "text-muted"}`}
           >
-            {option.label}
+            {option.icon}
+            <span className={iconsOnlyOnPhone && option.icon ? "max-sm:sr-only" : undefined}>{option.label}</span>
           </button>
         );
       })}

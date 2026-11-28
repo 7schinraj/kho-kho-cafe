@@ -3,8 +3,8 @@
 import { Controller, useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
 import { TAX } from "@/lib/config";
 import type { ComputedTotals } from "@/lib/computeTotals";
-import { formatRupee, todayIso } from "@/lib/format";
-import type { CustomerRecord } from "@/lib/records";
+import { formatRupee } from "@/lib/format";
+// PHASE2: import type { CustomerRecord } from "@/lib/records";
 import type { DiscountType, InvoiceFormValues, InvoiceInput } from "@/lib/schema";
 import { Button } from "../ui/Button";
 import { DatePicker } from "../ui/DatePicker";
@@ -12,18 +12,18 @@ import { controlClass, FieldLabel, FieldMessage, InputField, TextAreaField } fro
 import { PlusIcon, TrashIcon } from "../ui/Icons";
 import { Section } from "../ui/Section";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { CustomerField } from "./CustomerField";
+// PHASE2: import { CustomerField } from "./CustomerField";
 
 export const EMPTY_ITEM = { name: "", description: "", hsn: "", qty: "", rate: "" };
 
 type InvoiceFormProps = {
   form: UseFormReturn<InvoiceFormValues, unknown, InvoiceInput>;
   totals: ComputedTotals;
-  invoiceNo: string;
-  customers: CustomerRecord[];
+  // PHASE2: customers: CustomerRecord[];
 };
 
-export function InvoiceForm({ form, totals, invoiceNo, customers }: InvoiceFormProps) {
+// PHASE2: export function InvoiceForm({ form, totals, customers }: InvoiceFormProps) {
+export function InvoiceForm({ form, totals }: InvoiceFormProps) {
   const {
     register,
     control,
@@ -35,15 +35,19 @@ export function InvoiceForm({ form, totals, invoiceNo, customers }: InvoiceFormP
     <div className="flex flex-col gap-4 sm:gap-5">
 
 
-      <Section title="Invoice" description="Number is assigned when you generate the PDF." className="relative z-20">
-        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4">
+      <Section title="Invoice" description="The number is suggested for you — change it if you need to." className="relative z-20">
+        <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:gap-4">
           <InputField
             label="Invoice no."
             id="invoiceNo"
-            value={invoiceNo || "…"}
-            readOnly
-            tabIndex={-1}
-            className="cursor-default bg-transparent font-medium text-navy ring-1 ring-black/[0.06] focus:bg-transparent focus:ring-black/[0.06]"
+            required
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="KG/2026-27/001"
+            className="font-medium text-navy"
+            error={errors.invoiceNo?.message}
+            {...register("invoiceNo")}
           />
           <Controller
             control={control}
@@ -53,7 +57,7 @@ export function InvoiceForm({ form, totals, invoiceNo, customers }: InvoiceFormP
                 id="date"
                 label="Date"
                 required
-                max={todayIso()}
+                max="today"
                 value={field.value}
                 onChange={field.onChange}
                 onBlur={field.onBlur}
@@ -67,11 +71,20 @@ export function InvoiceForm({ form, totals, invoiceNo, customers }: InvoiceFormP
 
       <Section
         title="Bill to"
-        description="Pick a saved customer or add a new one."
+        description="Customer details as they should appear on the invoice."
         className="relative z-10"
       >
         <div className="grid grid-cols-1 gap-3 sm:gap-4">
-          <CustomerField form={form} customers={customers} />
+          {/* PHASE2: <CustomerField form={form} customers={customers} /> — pick a saved customer or add a new one */}
+          <InputField
+            label="Customer"
+            id="billTo.name"
+            required
+            placeholder="Customer or company name"
+            autoComplete="organization"
+            error={errors.billTo?.name?.message}
+            {...register("billTo.name")}
+          />
           <TextAreaField
             label="Address"
             id="billTo.address"
@@ -129,7 +142,7 @@ export function InvoiceForm({ form, totals, invoiceNo, customers }: InvoiceFormP
                       type="button"
                       onClick={() => remove(index)}
                       aria-label={`Remove item ${index + 1}`}
-                      className="-mr-1.5 grid size-8 place-items-center rounded-full text-faint transition-colors hover:bg-danger/[0.08] hover:text-danger"
+                      className="-my-2 -mr-3 grid size-11 place-items-center rounded-full text-faint transition-colors hover:bg-danger/[0.08] hover:text-danger sm:-my-0 sm:-mr-1.5 sm:size-8"
                     >
                       <TrashIcon />
                     </button>
@@ -178,12 +191,13 @@ export function InvoiceForm({ form, totals, invoiceNo, customers }: InvoiceFormP
                     required
                     placeholder="0.00"
                     inputMode="decimal"
+                    wrapperClassName="col-span-2 sm:col-span-1"
                     error={itemErrors?.rate?.message}
                     {...register(`items.${index}.rate`)}
                   />
-                  <div className="flex min-w-0 flex-col gap-1.5">
+                  <div className="col-span-2 flex min-w-0 items-center justify-between gap-3 border-t border-black/[0.06] pt-3 sm:col-span-1 sm:flex-col sm:items-stretch sm:justify-start sm:gap-1.5 sm:border-0 sm:pt-0">
                     <span className="px-0.5 text-[13px] font-medium text-muted">Amount</span>
-                    <span className="flex h-11 items-center justify-end truncate px-0.5 text-[15px] font-semibold tabular-nums text-ink">
+                    <span className="flex items-center justify-end px-0.5 text-[16px] font-semibold whitespace-nowrap tabular-nums text-ink sm:h-11 sm:text-[15px]">
                       {formatRupee(amount)}
                     </span>
                   </div>

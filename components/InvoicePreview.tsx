@@ -113,14 +113,23 @@ function Logo() {
   );
 }
 
-export function InvoicePreview({ view, framePadding = 24 }: { view: InvoiceView; framePadding?: number }) {
+export function InvoicePreview({
+  view,
+  framePadding = 24,
+  actualSize = false,
+}: {
+  view: InvoiceView;
+  framePadding?: number;
+  /** Render at 1:1 (595px wide) so the parent can scroll sideways, instead of shrinking to fit. */
+  actualSize?: boolean;
+}) {
   const { ref: frameRef, scale } = useFitScale(framePadding);
   const { ref: sheetRef, height } = useContentHeight();
   const { totals, billTo } = view;
   const lines = totals.lines.filter((l) => l.name || l.hsn || l.qty || l.ratePaise);
 
   return (
-    <div ref={frameRef} className="w-full" style={{ padding: framePadding }}>
+    <div ref={frameRef} className="w-full" style={{ padding: framePadding, minWidth: actualSize ? SHEET_W + framePadding * 2 : undefined }}>
       <div className="mx-auto" style={{ width: SHEET_W * scale, height: height * scale }}>
         <div
           ref={sheetRef}

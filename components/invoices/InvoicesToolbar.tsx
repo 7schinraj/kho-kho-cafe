@@ -86,7 +86,7 @@ export function InvoicesActions({ filters, period, resultCount }: InvoicesAction
               type="button"
               aria-label={query ? "Clear search" : "Close search"}
               onClick={closeSearch}
-              className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-faint hover:bg-black/[0.05] hover:text-ink"
+              className="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-md text-faint hover:bg-black/[0.05] hover:text-ink sm:right-2 sm:size-7"
             >
               <CloseIcon className="size-3.5" />
             </button>
@@ -241,14 +241,16 @@ export function ActiveFilters({ filters, period }: { filters: Filters; period: P
       {chips.map((chip) => (
         <span
           key={chip.key}
-          className="inline-flex h-8 items-center gap-1 rounded-md border border-black/[0.08] bg-white pr-1 pl-2.5 text-[13px] text-ink"
+          className="inline-flex h-9 max-w-full items-center gap-0.5 rounded-md border border-black/[0.08] bg-white pr-0.5 pl-2.5 text-[13px] text-ink sm:h-8 sm:pr-1"
         >
-          {chip.label}
+          <span className="max-w-[58vw] truncate sm:max-w-[260px]" title={chip.label}>
+            {chip.label}
+          </span>
           <button
             type="button"
             aria-label={`Remove filter ${chip.label}`}
             onClick={() => go(chip.clear)}
-            className="grid size-6 place-items-center rounded text-faint hover:bg-black/[0.05] hover:text-ink"
+            className="grid size-8 shrink-0 place-items-center rounded text-faint hover:bg-black/[0.05] hover:text-ink sm:size-6"
           >
             <CloseIcon className="size-3" />
           </button>
@@ -258,7 +260,7 @@ export function ActiveFilters({ filters, period }: { filters: Filters; period: P
         <button
           type="button"
           onClick={() => go({ period: "all", from: "", to: "", status: "all", sort: "newest", q: "" })}
-          className="h-8 px-1 text-[13px] font-medium text-navy hover:underline"
+          className="h-9 px-2 text-[13px] font-medium text-navy hover:underline sm:h-8 sm:px-1"
         >
           Clear all
         </button>

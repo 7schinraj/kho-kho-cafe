@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { controlClass, FieldLabel, FieldMessage } from "./Field";
 import { CalendarIcon, ChevronIcon } from "./Icons";
 import { useMediaQuery } from "./useMediaQuery";
+import { useScrollLock } from "./useScrollLock";
 
 type Ymd = { y: number; m: number; d: number };
 
@@ -45,6 +46,10 @@ function sameDay(a: Ymd | null, b: Ymd | null): boolean {
   return !!a && !!b && a.y === b.y && a.m === b.m && a.d === b.d;
 }
 
+function formatShort(day: Ymd): string {
+  return `${day.d} ${MONTHS[day.m].slice(0, 3)} ${day.y}`;
+}
+
 function formatLong(day: Ymd): string {
   const date = new Date(day.y, day.m, day.d);
   return `${WEEKDAYS[date.getDay()]}, ${day.d} ${MONTHS[day.m].slice(0, 3)} ${day.y}`;
@@ -61,15 +66,19 @@ type DatePickerProps = {
   ref?: Ref<HTMLButtonElement>;
   align?: "left" | "right";
   /** Latest selectable day (YYYY-MM-DD); later days are shown but can't be picked. */
-  max?: string;
+  max?: string | "today";
 };
+
+// Never shown: openPicker() sets the real month before the calendar renders. Keeps the clock out of render.
+const PLACEHOLDER: Ymd = { y: 2000, m: 0, d: 1 };
 
 export function DatePicker({ id, label, value, onChange, onBlur, required, error, ref, align = "right", max }: DatePickerProps) {
   const selected = parseIso(value);
   const [open, setOpen] = useState(false);
-  const [cursor, setCursor] = useState<Ymd>(() => selected ?? today());
+  const [cursor, setCursor] = useState<Ymd>(() => selected ?? PLACEHOLDER);
   // Phones get a bottom sheet; it's portalled because the glass sections' backdrop-filter breaks `position: fixed`.
   const asSheet = useMediaQuery("(max-width: 639px)");
+  useScrollLock(open && asSheet);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -94,7 +103,9 @@ export function DatePicker({ id, label, value, onChange, onBlur, required, error
     if (restoreFocus) triggerRef.current?.focus();
   };
 
-  const isBlocked = (day: Ymd) => !!max && toIso(day) > max;
+  // "today" is resolved only while the calendar is open (a client-side interaction), never during prerender.
+  const maxIso = open ? (max === "today" ? toIso(today()) : max) : undefined;
+  const isBlocked = (day: Ymd) => !!maxIso && toIso(day) > maxIso;
 
   const choose = (day: Ymd) => {
     if (isBlocked(day)) return;
@@ -139,7 +150,7 @@ export function DatePicker({ id, label, value, onChange, onBlur, required, error
 
   const firstWeekday = new Date(cursor.y, cursor.m, 1).getDay();
   const daysInMonth = new Date(cursor.y, cursor.m + 1, 0).getDate();
-  const now = today();
+  const now = open ? today() : PLACEHOLDER;
 
   const panel = (
     <>
@@ -189,7 +200,7 @@ export function DatePicker({ id, label, value, onChange, onBlur, required, error
             <button
               type="button"
               aria-label="Next month"
-              disabled={!!max && toIso(cursor).slice(0, 7) >= max.slice(0, 7)}
+              disabled={!!maxIso && toIso(cursor).slice(0, 7) >= maxIso.slice(0, 7)}
               onClick={() => setCursor(addMonths(cursor, 1))}
               className="grid size-9 place-items-center rounded-full text-navy transition-colors hover:bg-navy/[0.06] disabled:text-faint disabled:hover:bg-transparent"
             >
@@ -289,7 +300,7 @@ export function DatePicker({ id, label, value, onChange, onBlur, required, error
           open ? "bg-white ring-2 ring-gold/60" : error ? "bg-danger/[0.04] ring-1 ring-danger/40" : ""
         }`}
       >
-        <span className={`truncate ${selected ? "" : "text-faint"}`}>{selected ? formatLong(selected) : "Select date"}</span>
+        <span className={`truncate ${selected ? "" : "text-faint"}`}>{selected ? formatShort(selected) : "Select date"}</span>
         <CalendarIcon className="size-[18px] shrink-0 text-muted" />
       </button>
       <FieldMessage id={id} error={error} />

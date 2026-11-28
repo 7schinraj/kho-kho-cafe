@@ -133,7 +133,7 @@ export function InvoiceCards({ records }: { records: InvoiceRecord[] }) {
               </Link>
               <p className="mt-0.5 truncate text-[12.5px] text-muted tabular-nums">{r.invoiceNo}</p>
             </div>
-            <div className="relative z-10 -mt-1 -mr-2">
+            <div className="relative z-10 -mt-2 -mr-3 sm:-mt-1 sm:-mr-2">
               <RowActions record={r} />
             </div>
           </div>

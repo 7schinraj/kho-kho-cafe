@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { todayIso } from "@/lib/format";
+import { formatRupee, todayIso } from "@/lib/format";
 import type { InvoiceRecord } from "@/lib/records";
 import { CheckIcon, ClockIcon, DownloadIcon, EyeIcon, MoreIcon, Spinner } from "../ui/Icons";
 import { Popover } from "../ui/Popover";
@@ -30,13 +30,19 @@ export function RowActions({ record }: { record: InvoiceRecord }) {
     <div onClick={(event) => event.stopPropagation()} className="flex justify-end">
       <Popover
         title={record.invoiceNo}
+        subtitle={
+          <span className="flex items-center justify-between gap-3">
+            <span className="min-w-0 truncate">{record.billTo.name}</span>
+            <span className="shrink-0 font-semibold text-ink tabular-nums">{formatRupee(record.totals.totalPaise)}</span>
+          </span>
+        }
         triggerLabel={`Actions for ${record.invoiceNo}`}
         floating
         compact
         width="w-[230px]"
         estimatedHeight={150}
         triggerClassName={(open) =>
-          `grid size-9 place-items-center rounded-md text-muted transition-colors hover:bg-black/[0.05] hover:text-ink ${
+          `grid size-11 place-items-center rounded-md text-muted sm:size-9 transition-colors hover:bg-black/[0.05] hover:text-ink ${
             open ? "bg-black/[0.06] text-ink" : ""
           }`
         }

@@ -122,7 +122,14 @@ export function CustomerField({ form, customers }: CustomerFieldProps) {
           setActive(0);
           setOpen(true);
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={(event) => {
+          setOpen(true);
+          // On phones the keyboard covers the lower half; bring the field (and its dropdown) to the top.
+          if (window.matchMedia("(max-width: 639px)").matches) {
+            const input = event.currentTarget;
+            setTimeout(() => input.scrollIntoView({ block: "start", behavior: "smooth" }), 250);
+          }
+        }}
         onBlur={(event) => {
           field.onBlur(event);
           setOpen(false);
@@ -135,7 +142,7 @@ export function CustomerField({ form, customers }: CustomerFieldProps) {
           id={listId}
           role="listbox"
           aria-label="Customers"
-          className="glass absolute inset-x-0 top-[calc(100%+6px)] z-50 max-h-80 overflow-y-auto rounded-2xl p-1.5 shadow-[0_12px_40px_-12px_rgba(19,40,77,0.18)]"
+          className="glass absolute inset-x-0 top-[calc(100%+6px)] z-50 max-h-[45dvh] overflow-y-auto sm:max-h-80 rounded-2xl p-1.5 shadow-[0_12px_40px_-12px_rgba(19,40,77,0.18)]"
           style={{ backgroundColor: "rgb(255 255 255 / 0.94)" }}
         >
           {!query && customers.length ? (

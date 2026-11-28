@@ -13,7 +13,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "h-8 px-3 text-[13px]",
+  sm: "h-10 px-3.5 text-[13.5px] sm:h-8 sm:px-3 sm:text-[13px]",
   md: "h-10 px-4 text-sm",
   lg: "h-12 px-6 text-[15px]",
 };

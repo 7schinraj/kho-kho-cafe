@@ -3,10 +3,13 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useMediaQuery } from "./useMediaQuery";
+import { useScrollLock } from "./useScrollLock";
 
 type PopoverProps = {
   /** Visible heading inside the panel; also names the dialog. */
   title: string;
+  /** Extra context under the title, shown in the phone sheet (e.g. customer · amount). */
+  subtitle?: ReactNode;
   /** Content of the trigger button. */
   trigger: ReactNode;
   triggerLabel: string;
@@ -32,6 +35,7 @@ const GAP = 6;
 // Desktop: anchored popover. Phones: bottom sheet, portalled so a blurred ancestor can't trap `position: fixed`.
 export function Popover({
   title,
+  subtitle,
   trigger,
   triggerLabel,
   triggerClassName,
@@ -52,6 +56,7 @@ export function Popover({
   const titleId = useId();
   const panelId = useId();
   const isFloating = floating && !asSheet;
+  useScrollLock(open && asSheet);
 
   const close = (restoreFocus = true) => {
     setOpen(false);
@@ -128,9 +133,10 @@ export function Popover({
         }
       >
         {asSheet ? <div aria-hidden className="mx-auto mb-3 h-1 w-9 rounded-full bg-black/15" /> : null}
-        <p id={titleId} className={compact && !asSheet ? "sr-only" : "mb-3 text-[15px] font-semibold text-ink"}>
+        <p id={titleId} className={compact && !asSheet ? "sr-only" : `${subtitle && asSheet ? "" : "mb-3"} text-[15px] font-semibold text-ink`}>
           {title}
         </p>
+        {subtitle && asSheet ? <div className="mb-3 text-[13.5px] text-muted">{subtitle}</div> : null}
         {children(() => close())}
       </div>
     </>

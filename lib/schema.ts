@@ -35,6 +35,12 @@ const discountSchema = z.object({
 
 export const invoiceSchema = z
   .object({
+    invoiceNo: z
+      .string({ error: "Invoice number is required" })
+      .trim()
+      .min(1, "Invoice number is required")
+      .max(32, "Invoice number is too long")
+      .regex(/^[A-Za-z0-9][A-Za-z0-9/._-]*$/, "Use letters, numbers and / . _ - only"),
     date: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a valid date")

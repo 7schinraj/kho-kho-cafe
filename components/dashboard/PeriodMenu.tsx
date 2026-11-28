@@ -23,7 +23,7 @@ export function PeriodMenu({ filters, period }: { filters: Filters; period: Peri
         range.reset(todayIso());
       }}
       triggerClassName={(open) =>
-        `flex h-10 max-w-[240px] items-center gap-2 rounded-lg border bg-white pr-3 pl-2 text-[14px] font-medium transition-colors hover:border-black/20 ${
+        `flex h-11 max-w-[62vw] items-center gap-2 sm:h-10 sm:max-w-[240px] rounded-lg border bg-white pr-3 pl-2 text-[14px] font-medium transition-colors hover:border-black/20 ${
           open ? "border-navy/40 ring-2 ring-gold/40" : "border-black/[0.1]"
         }`
       }
