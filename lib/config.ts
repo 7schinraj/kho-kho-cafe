@@ -17,5 +17,5 @@ export const DEFAULT_PLACE_OF_SUPPLY = `${COMPANY.state} (${COMPANY.stateCode})`
 
 export const FOOTER = {
   thanks: "Thank you for your business.",
-  terms: `Goods once sold will not be taken back. Subject to ${COMPANY.jurisdiction} jurisdiction. This is a computer generated invoice.`,
+  terms: `Goods once sold will not be taken back. Subject to ${COMPANY.jurisdiction} jurisdiction.`,
 } as const;

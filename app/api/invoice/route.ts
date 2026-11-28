@@ -45,10 +45,17 @@
 // PHASE2:END
 
 // PHASE1-STUB:BEGIN
+import { connection } from "next/server";
 import { computeTotals } from "@/lib/computeTotals";
 import { invoiceFileName } from "@/lib/format";
 import { renderInvoicePdf } from "@/lib/pdf/render";
 import { invoiceSchema } from "@/lib/schema";
+
+// Warm-up ping from the form: loads this function (and the PDF library) before the user presses Generate.
+export async function GET() {
+  await connection();
+  return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+}
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);

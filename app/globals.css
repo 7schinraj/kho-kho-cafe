@@ -112,3 +112,96 @@ body::before {
     }
   }
 }
+
+/* Generating overlay — navy + gold "AI" motion */
+.ai-ring {
+  background: conic-gradient(from 0deg, #f5b83d, #e9a21c 22%, transparent 38%, transparent 62%, #ffd77a 85%, #f5b83d);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+}
+.ai-ring-done {
+  background: #f5b83d;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+}
+.ai-shimmer-text {
+  background: linear-gradient(90deg, #ffffff 20%, #f5b83d 50%, #ffffff 80%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ai-bar {
+  background: linear-gradient(90deg, #e9a21c, #ffd77a 50%, #e9a21c);
+  background-size: 200% 100%;
+}
+
+@keyframes ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ai-pulse {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+@keyframes ai-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes ai-twinkle {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(12deg) scale(1.12);
+  }
+}
+@keyframes ai-rise {
+  from {
+    transform: translateY(12px) scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ai-fade {
+    animation: dialog-fade 0.2s ease-out;
+  }
+  .ai-rise {
+    animation: ai-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .ai-ring {
+    animation: ai-spin 1.1s linear infinite;
+  }
+  .ai-pulse,
+  .ai-glow {
+    animation: ai-pulse 2.2s ease-in-out infinite;
+  }
+  .ai-dot {
+    animation: ai-pulse 0.9s ease-in-out infinite;
+  }
+  .ai-twinkle {
+    animation: ai-twinkle 1.6s ease-in-out infinite;
+  }
+  .ai-shimmer-text,
+  .ai-bar {
+    animation: ai-shimmer 1.8s linear infinite;
+  }
+}

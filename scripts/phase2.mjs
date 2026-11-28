@@ -127,10 +127,17 @@ export default function Page() {
   "app/api/invoices/[slug]/pdf/route.ts": apiStub("GET"),
   "app/api/invoices/export/route.tsx": apiStub("GET"),
   // Phase 1: the invoice number comes from the form and nothing is written to disk.
-  "app/api/invoice/route.ts": `import { computeTotals } from "@/lib/computeTotals";
+  "app/api/invoice/route.ts": `import { connection } from "next/server";
+import { computeTotals } from "@/lib/computeTotals";
 import { invoiceFileName } from "@/lib/format";
 import { renderInvoicePdf } from "@/lib/pdf/render";
 import { invoiceSchema } from "@/lib/schema";
+
+// Warm-up ping from the form: loads this function (and the PDF library) before the user presses Generate.
+export async function GET() {
+  await connection();
+  return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+}
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);

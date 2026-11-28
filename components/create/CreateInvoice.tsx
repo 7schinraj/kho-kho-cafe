@@ -18,6 +18,7 @@ import { SegmentedControl } from "../ui/SegmentedControl";
 import { useKeyboardOpen } from "../ui/useKeyboardOpen";
 import { useMediaQuery } from "../ui/useMediaQuery";
 import { EMPTY_ITEM, InvoiceForm } from "./InvoiceForm";
+import { GeneratingOverlay, type GenerateStatus } from "./GeneratingOverlay";
 import { InvoiceReadyDialog } from "./InvoiceReadyDialog";
 
 type Tab = "form" | "preview";
@@ -36,6 +37,14 @@ type Notice =
   | null;
 
 const DRAFT_KEY = "khogo-invoice-draft-v2";
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Returns a function that reports milliseconds since it was created (used from the submit handler only).
+function stopwatch() {
+  const start = performance.now();
+  return () => performance.now() - start;
+}
 
 // The date is filled in by an effect after mount: reading the clock while rendering would freeze the
 // build-time (UTC) date into the prerendered page.
@@ -90,6 +99,8 @@ export function CreateInvoice() {
   const [tab, setTab] = useState<Tab>("form");
   // PHASE2: const [customers, setCustomers] = useState(initialCustomers);
   const [submitting, setSubmitting] = useState(false);
+  const [generating, setGenerating] = useState<GenerateStatus | null>(null);
+  const [generatingFor, setGeneratingFor] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
   const [shareHint, setShareHint] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -145,6 +156,11 @@ export function CreateInvoice() {
   //   return () => controller.abort();
   // }, [values.date, numberVersion]);
 
+  // Wake the PDF function while the form is being filled, so the first Generate doesn't wait for a cold start.
+  useEffect(() => {
+    fetch("/api/invoice", { method: "GET", cache: "no-store" }).catch(() => {});
+  }, []);
+
   useEffect(() => {
     const url = notice?.kind === "success" ? notice.fileUrl : undefined;
     return () => {
@@ -157,6 +173,9 @@ export function CreateInvoice() {
     setNotice(null);
     setShareHint(null);
     setDialogOpen(false);
+    setGeneratingFor(`${data.invoiceNo} · ${data.billTo.name}`);
+    setGenerating("working");
+    const elapsed = stopwatch();
     try {
       const res = await fetch("/api/invoice", {
         method: "POST",
@@ -165,10 +184,16 @@ export function CreateInvoice() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
+        setGenerating(null);
         setNotice({ kind: "error", message: body.error ?? "Something went wrong. Please try again." });
         return;
       }
       const blob = await res.blob();
+      // Let the progress read as intentional rather than flash, then show the finished state briefly.
+      await wait(Math.max(0, 900 - elapsed()));
+      setGenerating("done");
+      await wait(650);
+      setGenerating(null);
       const fileName = invoiceFileName(data.invoiceNo);
       const fileUrl = URL.createObjectURL(blob);
       rememberInvoiceNo(data.invoiceNo);
@@ -188,6 +213,7 @@ export function CreateInvoice() {
         localStorage.removeItem(DRAFT_KEY);
       } catch {}
     } catch {
+      setGenerating(null);
       setNotice({ kind: "error", message: "Could not reach the server. Check your connection and try again." });
     } finally {
       setSubmitting(false);
@@ -249,7 +275,10 @@ export function CreateInvoice() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-48px-env(safe-area-inset-top))] flex-col sm:h-[calc(100dvh-64px-env(safe-area-inset-top))] lg:h-[calc(100dvh-72px-env(safe-area-inset-top))]">
+    <div
+      inert={generating !== null}
+      className="flex h-[calc(100dvh-48px-env(safe-area-inset-top))] flex-col sm:h-[calc(100dvh-64px-env(safe-area-inset-top))] lg:h-[calc(100dvh-72px-env(safe-area-inset-top))]"
+    >
       <header className="glass-bar z-20 shrink-0 border-b border-black/[0.06] lg:bg-transparent lg:backdrop-blur-none">
         <div className="flex h-[52px] items-center gap-2 px-3 sm:h-14 sm:gap-3 sm:px-6 lg:h-16 lg:px-8">
           <h1 className="hidden text-[22px] font-semibold tracking-[-0.02em] lg:block">New invoice</h1>
@@ -367,6 +396,8 @@ export function CreateInvoice() {
           )}
         </div>
       </div>
+
+      {generating ? <GeneratingOverlay status={generating} subtitle={generatingFor} /> : null}
 
       {notice?.kind === "success" && dialogOpen ? (
         <InvoiceReadyDialog
